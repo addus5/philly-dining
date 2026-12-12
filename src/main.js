@@ -375,7 +375,12 @@ function renderMapMarkers(filtered) {
       className: showPermanentLabels ? 'pin-label' : ''
     });
 
-    marker.bindPopup(() => buildPopupHtml(r), { maxWidth: 320 });
+    marker.bindPopup(() => buildPopupHtml(r), {
+      maxWidth: 320,
+      autoPan: true,
+      autoPanPaddingTopLeft: [18, 18],
+      autoPanPaddingBottomRight: [18, 18]
+    });
     marker.addTo(markerLayer);
     markersById.set(r.id, marker);
   }
@@ -1308,7 +1313,7 @@ function wireEvents() {
     document.getElementById('view-toggle-label').textContent = 'List View';
     setTimeout(() => {
       resizeMap();
-      map.setView([r.lat, r.lng], 15);
+      map.setView([r.lat, r.lng], 15, { animate: false });
       const marker = markersById.get(r.id);
       if (marker) marker.openPopup();
     }, 60);
