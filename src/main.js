@@ -1,4 +1,5 @@
 import './styles.css';
+import { app, trackEvent } from './firebase.js';
 import {
   CUISINE_GROUPS,
   DEFAULT_WEIGHTS,
@@ -84,11 +85,29 @@ const state = {
   planParty: new URLSearchParams(window.location.search).get('p') || '4'
 };
 
+const OFM_STYLES = {
+  dark: 'https://tiles.openfreemap.org/styles/dark',
+  light: 'https://tiles.openfreemap.org/styles/liberty'
+};
+
 let scoredRestaurants = [];
 let map = null;
+let baseGlLayer = null;
 let markerLayer = null;
 let userPinMarker = null;
 const markersById = new Map();
+
+function getCurrentTheme() {
+  return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+}
+
+function resizeMap() {
+  if (!map) return;
+  map.invalidateSize();
+  try {
+    baseGlLayer?.getMaplibreMap?.()?.resize();
+  } catch (_) {}
+}
 
 function escapeHtml(str) {
   return String(str)
@@ -650,6 +669,7 @@ function toggleShortlist(id) {
     state.shortlist.push(id);
   }
   syncShortlistUi();
+  trackEvent('shortlist_update', { count: state.shortlist.length });
 }
 
 function renderShortlistModal() {
@@ -707,6 +727,10 @@ function setTheme(theme) {
     document.getElementById('theme-icon').textContent = '☀️';
   }
   try {
+    const glMap = baseGlLayer?.getMaplibreMap?.();
+    if (glMap) glMap.setStyle(OFM_STYLES[theme === 'light' ? 'light' : 'dark']);
+  } catch (_) {}
+  try {
     localStorage.setItem(STORAGE_THEME_KEY, theme);
   } catch (_) {}
 }
@@ -736,9 +760,10 @@ function setUserOrigin(lat, lng, label) {
 function initMap() {
   map = L.map('map', { zoomControl: true }).setView([39.948, -75.162], 13);
 
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  baseGlLayer = L.maplibreGL({
+    style: OFM_STYLES[getCurrentTheme()],
+    attribution:
+      '&copy; <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &copy; <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
   }).addTo(map);
 
   markerLayer = L.layerGroup().addTo(map);
@@ -794,8 +819,9 @@ function wireEvents() {
     document.getElementById('view-toggle-icon').textContent = isList ? '🗺' : '☰';
     document.getElementById('view-toggle-label').textContent = isList ? 'Map View' : 'List View';
     if (!isList && map) {
-      setTimeout(() => map.invalidateSize(), 50);
+      setTimeout(() => resizeMap(), 50);
     }
+    trackEvent('view_toggle', { mode: state.viewMode });
   });
 
   // Viewport list shortcut
@@ -818,20 +844,20 @@ function wireEvents() {
   document.getElementById('sidebar-close').addEventListener('click', () => {
     document.getElementById('sidebar').classList.add('collapsed');
     document.getElementById('sidebar-reopen').classList.remove('hidden');
-    setTimeout(() => map && map.invalidateSize(), 220);
+    setTimeout(() => resizeMap(), 220);
   });
 
   document.getElementById('sidebar-reopen').addEventListener('click', () => {
     document.getElementById('sidebar').classList.remove('collapsed');
     document.getElementById('sidebar-reopen').classList.add('hidden');
-    setTimeout(() => map && map.invalidateSize(), 220);
+    setTimeout(() => resizeMap(), 220);
   });
 
   document.getElementById('sidebar-expand-mobile').addEventListener('click', (e) => {
     const sb = document.getElementById('sidebar');
     sb.classList.toggle('mobile-full');
     e.target.textContent = sb.classList.contains('mobile-full') ? 'Compact' : 'Expand';
-    setTimeout(() => map && map.invalidateSize(), 200);
+    setTimeout(() => resizeMap(), 200);
   });
 
   // Scoring weights accordion & sliders
@@ -1281,7 +1307,7 @@ function wireEvents() {
     document.getElementById('view-toggle-icon').textContent = '☰';
     document.getElementById('view-toggle-label').textContent = 'List View';
     setTimeout(() => {
-      map.invalidateSize();
+      resizeMap();
       map.setView([r.lat, r.lng], 15);
       const marker = markersById.get(r.id);
       if (marker) marker.openPopup();
@@ -1370,7 +1396,7 @@ function wireEvents() {
       .filter(Boolean)
       .map((r) => [r.lat, r.lng]);
     if (pts.length > 0 && map) {
-      map.invalidateSize();
+      resizeMap();
       map.fitBounds(L.latLngBounds(pts), { padding: [50, 50], maxZoom: 15 });
     }
   });
@@ -1397,6 +1423,8 @@ function bootstrap() {
     if (savedTheme === 'light') setTheme('light');
   } catch (_) {}
 
+  window.__PHILLY_FIREBASE_PROJECT__ = app.options.projectId;
+
   initModals();
   initMap();
   recomputeScores();
@@ -1405,6 +1433,7 @@ function bootstrap() {
   wireEvents();
   refreshAll();
   syncShortlistUi();
+  trackEvent('page_view', { project: app.options.projectId, restaurants: scoredRestaurants.length });
 }
 
 bootstrap();

@@ -17,7 +17,6 @@
   --panel-width: 320px;
   --header-height: 56px;
   --marker-shadow: drop-shadow(0 1px 5px rgba(0, 0, 0, 0.85));
-  --tile-filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(65%);
 }
 
 [data-theme="light"] {
@@ -33,7 +32,6 @@
   --accent-soft: #b85526;
   --accent-glow: rgba(212, 98, 47, 0.22);
   --marker-shadow: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.35));
-  --tile-filter: saturate(0.88);
 }
 
 * {
@@ -768,8 +766,12 @@ input[type="range"] {
   background: var(--bg-deep);
 }
 
-.leaflet-tile-pane {
-  filter: var(--tile-filter);
+.leaflet-overlay-pane {
+  z-index: 400;
+}
+
+.leaflet-popup-pane {
+  z-index: 700;
 }
 
 .leaflet-overlay-pane svg path {

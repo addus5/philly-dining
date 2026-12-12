@@ -11,7 +11,7 @@ Includes the companion Excel workbook (`Philadelphia_Restaurant_Rankings_2026.xl
 ## Features
 
 - **Live Scoring Weights:** Adjust points for Eater 38, Michelin (1 Star / Selected / Bib Gourmand), and Philly Mag 50 Best (max score + rank tier step) to re-rank restaurants in real time.
-- **Interactive Leaflet Map & List View:** Color-coded cuisine groups, dark/light mode, `"in view"` viewport filtering, nearest SEPTA/PATCO walk time, and a 13-column sortable table with `Score/$`.
+- **Interactive Vector Map & List View:** Leaflet + OpenFreeMap vector tiles (`dark` and `liberty` styles), color-coded cuisine groups, `"in view"` viewport filtering, nearest SEPTA/PATCO walk time, and a 13-column sortable table with `Score/$`.
 - **Restaurant Cards & Shortlist:** Click any spot for cuisine, price, neighborhood, short description, official website link, directions, OpenTable search, and a shareable up-to-10 shortlist.
 
 ## Local Development
@@ -31,8 +31,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\export_excel_to_js
 node .\scripts\geocode_and_build_data.mjs
 ```
 
-## Cloudflare Pages Deployment
+## Deployment
 
-- **Build command:** `npm run build`
-- **Build output directory:** `dist`
-- **Production branch:** `main`
+- **Firebase Hosting:** `npm run build && npx -y firebase-tools@latest deploy --only hosting --project philly-dining`
+- **Cloudflare Pages:**
+  - **Build command:** `npm run build`
+  - **Build output directory:** `dist`
+  - **Production branch:** `main`
