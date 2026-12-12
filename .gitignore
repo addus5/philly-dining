@@ -1,0 +1,4 @@
+node_modules/
+dist/
+.firebase/
+scripts/restaurants_base.json

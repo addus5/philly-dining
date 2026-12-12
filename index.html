@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Philly Dining Lists · Meta-Ranking of Philadelphia Restaurants</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Playfair+Display:wght@600;800&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  />
+</head>
+<body>
+  <header class="header">
+    <div class="header-brand">
+      <svg class="brand-logo" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <polygon
+          points="16,3 28.5,12 23.8,27 8.2,27 3.5,12"
+          fill="none"
+          stroke="#e07a4a"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+        />
+        <circle cx="16" cy="9" r="2.2" fill="#e07a4a" />
+        <circle cx="22.5" cy="14" r="2" fill="#c8a42a" />
+        <circle cx="20" cy="22" r="2" fill="#4a7ed9" />
+        <circle cx="12" cy="22" r="2" fill="#9955cc" />
+        <circle cx="9.5" cy="14" r="2" fill="#2aaa88" />
+        <circle cx="16" cy="16" r="2.4" fill="#d94a4a" />
+      </svg>
+      <div class="brand-text">
+        <h1 class="brand-title">Philly Dining Lists</h1>
+        <p class="brand-subtitle">Meta-Ranking of Philadelphia Restaurants</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button id="theme-toggle" class="btn-icon" type="button" title="Toggle light/dark theme" aria-label="Toggle light or dark theme">
+        <span id="theme-icon">☀️</span>
+      </button>
+      <button id="scoring-info-btn" class="btn-header" type="button" title="How Scoring Works">
+        <span class="q-badge">?</span>
+        <span class="btn-label">How Scoring Works</span>
+      </button>
+      <button id="view-toggle" class="btn-header" type="button">
+        <span id="view-toggle-icon">☰</span>
+        <span id="view-toggle-label">List View</span>
+      </button>
+      <button id="sl-pill" class="btn-header btn-accent hidden" type="button">
+        <span>★</span>
+        <span id="sl-pill-text">Shortlist 0/10</span>
+      </button>
+      <div id="status-pill" class="status-pill" title="Matching restaurants shown">
+        <span class="status-dot"></span>
+        <span id="status-count">79 restaurants</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-container">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <span class="sidebar-title">FILTERS</span>
+        <div class="sidebar-header-btns">
+          <button id="sidebar-expand-mobile" class="sidebar-size-btn" type="button" title="Expand filters">Expand</button>
+          <button id="sidebar-close" class="sidebar-close-btn" type="button" title="Hide filters">‹</button>
+        </div>
+      </div>
+
+      <div id="sidebar-body" class="sidebar-body">
+        <!-- Scoring Weights -->
+        <section class="filter-section">
+          <div class="section-head">
+            <button id="weights-toggle" class="accordion-btn" type="button" aria-expanded="false">
+              <span id="weights-caret" class="caret">►</span>
+              <span>Scoring Weights</span>
+            </button>
+            <button id="weights-help-btn" class="mini-help" type="button" title="How scoring works">?</button>
+          </div>
+          <div id="weights-panel" class="weights-panel hidden">
+            <div class="weight-row">
+              <div class="weight-label"><span>Eater 38 (Oct 2026)</span><strong id="w-val-eater38">5</strong></div>
+              <input id="w-eater38" type="range" min="0" max="10" step="0.5" value="5" />
+            </div>
+            <div class="weight-row">
+              <div class="weight-label"><span>Michelin ★ 1 Star</span><strong id="w-val-m1">5</strong></div>
+              <input id="w-m1" type="range" min="0" max="10" step="0.5" value="5" />
+            </div>
+            <div class="weight-row">
+              <div class="weight-label"><span>Michelin Selected</span><strong id="w-val-msel">3</strong></div>
+              <input id="w-msel" type="range" min="0" max="10" step="0.5" value="3" />
+            </div>
+            <div class="weight-row">
+              <div class="weight-label"><span>Michelin Bib Gourmand</span><strong id="w-val-mbib">2</strong></div>
+              <input id="w-mbib" type="range" min="0" max="10" step="0.5" value="2" />
+            </div>
+            <div class="weight-row">
+              <div class="weight-label"><span>Philly Mag 50 Best (#1 max)</span><strong id="w-val-pmmax">5</strong></div>
+              <input id="w-pmmax" type="range" min="0" max="10" step="0.5" value="5" />
+            </div>
+            <div class="weight-row">
+              <div class="weight-label"><span>Philly Mag Step (ranks/tier)</span><strong id="w-val-pmstep">5</strong></div>
+              <input id="w-pmstep" type="range" min="1" max="50" step="1" value="5" />
+            </div>
+            <button id="reset-weights-btn" class="btn-secondary full-width" type="button">Reset to Default Weights</button>
+          </div>
+        </section>
+
+        <!-- Weighted Critic Score -->
+        <section class="filter-section">
+          <div class="section-head">
+            <span class="section-label">Weighted Critic Score</span>
+            <button id="score-help-btn" class="mini-help" type="button" title="How scoring works">?</button>
+          </div>
+          <div class="score-range-readout">
+            <span>Min: <strong id="score-min-val">0.0</strong></span>
+            <span>Max: <strong id="score-max-val">15.0</strong></span>
+          </div>
+          <div class="dual-range-wrap">
+            <div class="dual-range-track"></div>
+            <div id="dual-range-fill" class="dual-range-fill"></div>
+            <input id="score-min-slider" type="range" min="0" max="15" step="0.5" value="0" />
+            <input id="score-max-slider" type="range" min="0" max="15" step="0.5" value="15" />
+          </div>
+        </section>
+
+        <!-- Location & Transit -->
+        <section class="filter-section">
+          <div class="section-head">
+            <span class="section-label">Location</span>
+            <button id="clear-loc-btn" class="link-btn hidden" type="button">Clear pin</button>
+          </div>
+          <div class="loc-btn-row">
+            <button id="loc-gps-btn" class="loc-btn" type="button">📍 My Location</button>
+            <button id="loc-addr-btn" class="loc-btn" type="button">✎ Address</button>
+            <button id="loc-pin-btn" class="loc-btn" type="button">📌 Pin</button>
+          </div>
+          <div id="loc-addr-box" class="loc-addr-box hidden">
+            <input id="loc-addr-input" type="text" placeholder="Address or zip code (e.g. 19103)" />
+            <button id="loc-addr-go" class="btn-small" type="button">Go</button>
+          </div>
+          <p id="loc-status" class="loc-status hidden"></p>
+          <label class="check-row transit-toggle">
+            <input id="transit-filter-cb" type="checkbox" />
+            <span>🚇 Within <strong id="transit-min-label">10</strong> min walk of SEPTA / PATCO</span>
+          </label>
+          <input id="transit-min-slider" class="full-slider" type="range" min="2" max="30" step="1" value="10" />
+        </section>
+
+        <!-- Critic Lists -->
+        <section class="filter-section">
+          <div class="section-head">
+            <span class="section-label">Critic Lists</span>
+            <div class="mini-actions">
+              <button id="lists-all-btn" class="link-btn" type="button">All</button>
+              <button id="lists-none-btn" class="link-btn" type="button">None</button>
+            </div>
+          </div>
+          <p class="helper-hint">Uncheck to exclude a list; use <em>Only</em> to isolate one</p>
+          <div id="critic-lists-container" class="filter-list"></div>
+          <label class="check-row triple-crown-row">
+            <input id="triple-crown-cb" type="checkbox" />
+            <span>👑 Triple Crown Only (all 3 guides)</span>
+            <span class="count-badge" id="triple-crown-count">13</span>
+          </label>
+        </section>
+
+        <!-- Price -->
+        <section class="filter-section">
+          <div class="section-head">
+            <span class="section-label">Price · 4</span>
+            <div class="mini-actions">
+              <button id="price-all-btn" class="link-btn" type="button">All</button>
+              <button id="price-none-btn" class="link-btn" type="button">None</button>
+            </div>
+          </div>
+          <div id="price-filter-container" class="filter-list"></div>
+        </section>
+
+        <!-- Cuisine -->
+        <section class="filter-section">
+          <div class="section-head">
+            <span class="section-label" id="cuisine-section-label">Cuisine</span>
+            <div class="mini-actions">
+              <button id="cuisine-all-btn" class="link-btn" type="button">All</button>
+              <button id="cuisine-none-btn" class="link-btn" type="button">None</button>
+              <button id="cuisine-collapse-btn" class="link-btn" type="button">Expand</button>
+            </div>
+          </div>
+          <div class="search-input-wrap">
+            <input id="cuisine-search" type="text" placeholder="Filter cuisines…" />
+            <button id="cuisine-search-clear" class="clear-x hidden" type="button">×</button>
+          </div>
+          <div id="cuisine-filter-container" class="filter-list scrollable-list"></div>
+        </section>
+
+        <!-- Neighborhood -->
+        <section class="filter-section">
+          <div class="section-head">
+            <span class="section-label" id="hood-section-label">Neighborhood</span>
+            <div class="mini-actions">
+              <button id="hood-all-btn" class="link-btn" type="button">All</button>
+              <button id="hood-none-btn" class="link-btn" type="button">None</button>
+            </div>
+          </div>
+          <div class="search-input-wrap">
+            <input id="hood-search" type="text" placeholder="Filter neighborhoods…" />
+            <button id="hood-search-clear" class="clear-x hidden" type="button">×</button>
+          </div>
+          <div id="hood-filter-container" class="filter-list scrollable-list"></div>
+        </section>
+      </div>
+
+      <footer class="sidebar-footer">
+        <button id="reset-all-btn" class="btn-reset-all" type="button">Reset All Filters</button>
+        <div class="footer-meta">
+          <span>Data: Philly Mag · Michelin · Eater 38</span>
+          <span>Updated: Dec 2026</span>
+        </div>
+      </footer>
+    </aside>
+
+    <button id="sidebar-reopen" class="sidebar-reopen hidden" type="button" title="Show filters">› Filters</button>
+
+    <section id="map-section" class="map-container">
+      <div id="map" class="map-canvas"></div>
+
+      <button id="viewport-list-btn" class="viewport-list-btn" type="button">
+        <span id="viewport-count">79</span> in view ☰
+      </button>
+
+      <div id="map-legend" class="map-legend">
+        <div class="legend-header">
+          <span class="legend-title">Cuisine Legend</span>
+          <div class="legend-header-actions">
+            <button id="legend-clear-btn" class="link-btn hidden" type="button">Clear</button>
+            <button id="legend-toggle-btn" class="legend-collapse-btn" type="button" title="Toggle legend">▾</button>
+          </div>
+        </div>
+        <div id="legend-body" class="legend-body">
+          <p class="legend-hint">Tap a group or cuisine to isolate • ► expands</p>
+          <div id="legend-items" class="legend-items"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="list-section" class="list-section hidden">
+      <div class="list-toolbar">
+        <div class="list-toolbar-left">
+          <span id="list-count-text" class="list-count-text">79 of 79 restaurants shown</span>
+          <span id="map-area-chip" class="filter-chip hidden">
+            map area <button id="map-area-chip-clear" type="button" aria-label="Clear map area filter">×</button>
+          </span>
+        </div>
+        <div class="list-toolbar-right">
+          <div class="search-input-wrap list-search-wrap">
+            <input id="list-search" type="text" placeholder="Search restaurants, cuisine, neighborhood…" />
+            <button id="list-search-clear" class="clear-x hidden" type="button">×</button>
+          </div>
+          <button id="shortlist-all-btn" class="btn-header" type="button">＋ Shortlist all (<span id="shortlist-all-n">79</span>)</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="list-view-table">
+          <thead>
+            <tr id="list-table-head"></tr>
+          </thead>
+          <tbody id="list-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- How Scoring Works Modal -->
+  <div id="score-modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="score-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="score-modal-title">How Scoring Works</h2>
+        <button id="score-modal-close" class="modal-close" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-intro">
+          Philly Dining Lists combines honors from Philadelphia’s three flagship dining guides into a single weighted meta-ranking. You can customize every weight live under <strong>Filters → Scoring Weights</strong>.
+        </p>
+        <table class="modal-table">
+          <thead>
+            <tr><th>Publication / Honor</th><th>Default Points</th><th>Notes</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Eater 38 Philadelphia</strong> (Oct 2026)</td><td>5.0</td><td>38 essential restaurants</td></tr>
+            <tr><td><strong>Michelin ★ 1 Star</strong></td><td>5.0</td><td>3 restaurants in Philadelphia</td></tr>
+            <tr><td><strong>Michelin Selected</strong></td><td>3.0</td><td>19 recommended restaurants</td></tr>
+            <tr><td><strong>Michelin Bib Gourmand</strong></td><td>2.0</td><td>10 high-value restaurants</td></tr>
+            <tr><td><strong>Philly Mag 50 Best</strong> (2026)</td><td>5.0 → 0.5</td><td>Stepped decay by 5-rank tier (#1–5 = 5.0, #6–10 = 4.5, … #46–50 = 0.5)</td></tr>
+          </tbody>
+        </table>
+        <p class="modal-note">
+          <strong>Sources:</strong>
+          <a href="https://www.phillymag.com/restaurants/50-best-restaurants/" target="_blank" rel="noopener">Philadelphia Magazine 50 Best (2026)</a> ·
+          <a href="https://guide.michelin.com/us/en/pennsylvania/philadelphia_2942787/restaurants" target="_blank" rel="noopener">MICHELIN Guide Philadelphia</a> ·
+          <a href="https://philly.eater.com/maps/best-philadelphia-restaurants-38-map-philly" target="_blank" rel="noopener">Eater 38 Philadelphia</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shortlist & Share Modal -->
+  <div id="shortlist-modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="shortlist-modal-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 id="shortlist-modal-title">Your Shortlist <span id="sl-modal-count">0/10</span></h2>
+        <button id="sl-modal-close" class="modal-close" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="sl-plan-bar">
+          <label>
+            <span>Date</span>
+            <input id="sl-date" type="date" />
+          </label>
+          <label>
+            <span>Time</span>
+            <select id="sl-time"></select>
+          </label>
+          <label>
+            <span>Party</span>
+            <select id="sl-party"></select>
+          </label>
+        </div>
+        <div id="sl-items-container" class="sl-items"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="sl-view-map-btn" class="btn-secondary" type="button">View on map</button>
+        <button id="sl-copy-link-btn" class="btn-header btn-accent" type="button">Copy share link</button>
+        <button id="sl-clear-btn" class="btn-secondary" type="button">Clear all</button>
+        <button id="sl-done-btn" class="btn-secondary" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  ></script>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
