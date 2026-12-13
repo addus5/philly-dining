@@ -9,7 +9,7 @@ import {
 
 const L = window.L;
 
-const STORAGE_WEIGHTS_KEY = 'philly_dining_weights_v1';
+const STORAGE_WEIGHTS_KEY = 'philly_dining_weights_v2';
 const STORAGE_THEME_KEY = 'philly_dining_theme_v1';
 const STORAGE_SHORTLIST_KEY = 'philly_dining_shortlist_v1';
 
@@ -19,7 +19,11 @@ const LIST_FILTER_OPTIONS = [
   { key: 'm1', label: 'Michelin ★ 1 Star', url: GUIDE_LINKS.michelin },
   { key: 'msel', label: 'Michelin Selected', url: GUIDE_LINKS.michelin },
   { key: 'mbib', label: 'Michelin Bib Gourmand', url: GUIDE_LINKS.michelin },
-  { key: 'phillyMag', label: 'Philly Mag 50 Best', url: GUIDE_LINKS.phillyMag }
+  { key: 'phillyMag', label: 'Philly Mag 50 Best', url: GUIDE_LINKS.phillyMag },
+  { key: 'jbWin', label: 'James Beard Winner (2026)', url: GUIDE_LINKS.jamesBeard },
+  { key: 'jbFin', label: 'James Beard Finalist (2026)', url: GUIDE_LINKS.jamesBeard },
+  { key: 'jbSemi', label: 'James Beard Semifinalist (2026)', url: GUIDE_LINKS.jamesBeard },
+  { key: 'laban', label: 'Craig LaBan Top 10 (2026)', url: GUIDE_LINKS.craigLaban }
 ];
 
 const allCuisines = Array.from(new Set(RESTAURANTS.map((r) => r.cuisine))).sort();
@@ -59,7 +63,7 @@ function loadStoredShortlist() {
 const state = {
   weights: loadStoredWeights(),
   scoreMin: 0,
-  scoreMax: 15,
+  scoreMax: 24,
   selectedLists: new Set(LIST_FILTER_OPTIONS.map((o) => o.key)),
   tripleCrownOnly: false,
   selectedPrices: new Set(PRICE_OPTIONS),
@@ -163,9 +167,32 @@ function recomputeScores() {
       score += pts;
       breakdown.push({ label: `Philly Mag #${r.phillyMagRank}`, pts });
     }
+    if (r.jamesBeard === 'Winner') {
+      const pts = Number(w.jbWinner) || 0;
+      score += pts;
+      breakdown.push({ label: 'James Beard 2026 Winner', pts });
+    } else if (r.jamesBeard === 'Finalist') {
+      const pts = Number(w.jbFinalist) || 0;
+      score += pts;
+      breakdown.push({ label: 'James Beard 2026 Finalist', pts });
+    } else if (r.jamesBeard === 'Semifinalist') {
+      const pts = Number(w.jbSemifinalist) || 0;
+      score += pts;
+      breakdown.push({ label: 'James Beard 2026 Semifinalist', pts });
+    }
+    if (r.craigLaban) {
+      const pts = Number(w.craigLaban) || 0;
+      score += pts;
+      breakdown.push({ label: 'Craig LaBan Top 10 (2026)', pts });
+    }
 
     score = Math.round(score * 10) / 10;
-    const listsCount = (r.eater38 ? 1 : 0) + (r.michelin ? 1 : 0) + (r.phillyMagRank ? 1 : 0);
+    const listsCount =
+      (r.eater38 ? 1 : 0) +
+      (r.michelin ? 1 : 0) +
+      (r.phillyMagRank ? 1 : 0) +
+      (r.jamesBeard ? 1 : 0) +
+      (r.craigLaban ? 1 : 0);
     const priceNum = r.price.length || 2;
     const distanceMi = state.userOrigin
       ? haversineMiles(state.userOrigin.lat, state.userOrigin.lng, r.lat, r.lng)
@@ -207,7 +234,9 @@ function recomputeScores() {
     Math.ceil(
       (Number(w.eater38) +
         Math.max(Number(w.michelin1Star), Number(w.michelinSelected), Number(w.michelinBib)) +
-        Number(w.phillyMagMax)) *
+        Number(w.phillyMagMax) +
+        Math.max(Number(w.jbWinner), Number(w.jbFinalist), Number(w.jbSemifinalist)) +
+        Number(w.craigLaban)) *
         2
     ) / 2
   );
@@ -236,7 +265,11 @@ function matchesListFilter(r) {
     (s.has('m1') && r.michelin === '1 Star') ||
     (s.has('msel') && r.michelin === 'Selected') ||
     (s.has('mbib') && r.michelin === 'Bib Gourmand') ||
-    (s.has('phillyMag') && Boolean(r.phillyMagRank))
+    (s.has('phillyMag') && Boolean(r.phillyMagRank)) ||
+    (s.has('jbWin') && r.jamesBeard === 'Winner') ||
+    (s.has('jbFin') && r.jamesBeard === 'Finalist') ||
+    (s.has('jbSemi') && r.jamesBeard === 'Semifinalist') ||
+    (s.has('laban') && r.craigLaban)
   );
 }
 
@@ -296,6 +329,16 @@ function buildPopupHtml(r) {
   if (r.phillyMagRank) {
     scoreCells.push(
       `<div class="score-cell"><span class="score-cell-label">Philly Mag 50</span><a class="score-cell-val" href="${GUIDE_LINKS.phillyMag}" target="_blank" rel="noopener">#${r.phillyMagRank}</a></div>`
+    );
+  }
+  if (r.jamesBeard) {
+    scoreCells.push(
+      `<div class="score-cell"><span class="score-cell-label">James Beard '26</span><a class="score-cell-val" href="${GUIDE_LINKS.jamesBeard}" target="_blank" rel="noopener">${escapeHtml(r.jamesBeard)}</a></div>`
+    );
+  }
+  if (r.craigLaban) {
+    scoreCells.push(
+      `<div class="score-cell"><span class="score-cell-label">Craig LaBan '26</span><a class="score-cell-val" href="${GUIDE_LINKS.craigLaban}" target="_blank" rel="noopener">Top 10</a></div>`
     );
   }
   scoreCells.push(
@@ -400,6 +443,8 @@ function renderListTable(filtered) {
     { key: 'eater38', label: 'Eater 38' },
     { key: 'michelin', label: 'Michelin' },
     { key: 'phillyMagRank', label: 'Philly Mag 50' },
+    { key: 'jamesBeard', label: "James Beard '26" },
+    { key: 'craigLaban', label: "Craig LaBan '26" },
     { key: 'score', label: 'Score' },
     { key: 'scorePerDollar', label: 'Score/$' }
   ];
@@ -424,8 +469,12 @@ function renderListTable(filtered) {
     if (k === 'distanceMi') {
       return ((a.distanceMi ?? 9999) - (b.distanceMi ?? 9999)) * dir;
     }
-    if (k === 'eater38') {
-      return (Number(a.eater38) - Number(b.eater38)) * dir;
+    if (k === 'eater38' || k === 'craigLaban') {
+      return (Number(a[k]) - Number(b[k])) * dir;
+    }
+    if (k === 'jamesBeard') {
+      const jbOrder = { Winner: 3, Finalist: 2, Semifinalist: 1 };
+      return ((jbOrder[a.jamesBeard] || 0) - (jbOrder[b.jamesBeard] || 0)) * dir;
     }
     if (k === 'price') {
       return (a.price.length - b.price.length) * dir;
@@ -455,6 +504,8 @@ function renderListTable(filtered) {
           <td>${r.eater38 ? 'Yes' : '–'}</td>
           <td>${r.michelin ? escapeHtml(r.michelin) : '–'}</td>
           <td class="num-cell">${r.phillyMagRank ? `#${r.phillyMagRank}` : '–'}</td>
+          <td>${r.jamesBeard ? escapeHtml(r.jamesBeard) : '–'}</td>
+          <td>${r.craigLaban ? 'Top 10' : '–'}</td>
           <td class="num-cell score-cell-strong">${r.score.toFixed(1)}</td>
           <td class="num-cell">${r.scorePerDollar.toFixed(2)}</td>
         </tr>
@@ -470,10 +521,14 @@ function renderSidebarFilters() {
     m1: scoredRestaurants.filter((r) => r.michelin === '1 Star').length,
     msel: scoredRestaurants.filter((r) => r.michelin === 'Selected').length,
     mbib: scoredRestaurants.filter((r) => r.michelin === 'Bib Gourmand').length,
-    phillyMag: scoredRestaurants.filter((r) => Boolean(r.phillyMagRank)).length
+    phillyMag: scoredRestaurants.filter((r) => Boolean(r.phillyMagRank)).length,
+    jbWin: scoredRestaurants.filter((r) => r.jamesBeard === 'Winner').length,
+    jbFin: scoredRestaurants.filter((r) => r.jamesBeard === 'Finalist').length,
+    jbSemi: scoredRestaurants.filter((r) => r.jamesBeard === 'Semifinalist').length,
+    laban: scoredRestaurants.filter((r) => r.craigLaban).length
   };
   document.getElementById('triple-crown-count').textContent = String(
-    scoredRestaurants.filter((r) => r.listsCount === 3).length
+    scoredRestaurants.filter((r) => r.listsCount >= 3).length
   );
 
   document.getElementById('critic-lists-container').innerHTML = LIST_FILTER_OPTIONS.map((opt) => {
@@ -878,7 +933,11 @@ function wireEvents() {
     ['w-msel', 'w-val-msel', 'michelinSelected'],
     ['w-mbib', 'w-val-mbib', 'michelinBib'],
     ['w-pmmax', 'w-val-pmmax', 'phillyMagMax'],
-    ['w-pmstep', 'w-val-pmstep', 'phillyMagStep']
+    ['w-pmstep', 'w-val-pmstep', 'phillyMagStep'],
+    ['w-jbwin', 'w-val-jbwin', 'jbWinner'],
+    ['w-jbfin', 'w-val-jbfin', 'jbFinalist'],
+    ['w-jbsemi', 'w-val-jbsemi', 'jbSemifinalist'],
+    ['w-laban', 'w-val-laban', 'craigLaban']
   ];
 
   const syncWeightInputs = () => {

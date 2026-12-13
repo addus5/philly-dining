@@ -6,14 +6,14 @@
   <title>Philly Dining Lists · Meta-Ranking of Philadelphia Restaurants</title>
   <meta
     name="description"
-    content="Interactive map and weighted meta-ranking of 79 Philadelphia restaurants across Philly Mag 50 Best, the MICHELIN Guide, and Eater 38."
+    content="Interactive map and weighted meta-ranking of 83 Philadelphia restaurants across Philly Mag 50 Best, the MICHELIN Guide, Eater 38, James Beard 2026, and Craig LaBan's Top 10."
   />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://philly-dining.pages.dev/" />
   <meta property="og:title" content="Philly Dining Lists: Meta - Ranking of Philadelphia Restaurants" />
   <meta
     property="og:description"
-    content="Interactive map and weighted meta-ranking of 79 Philadelphia restaurants across Philly Mag 50 Best, the MICHELIN Guide, and Eater 38."
+    content="Interactive map and weighted meta-ranking of 83 Philadelphia restaurants across Philly Mag 50 Best, the MICHELIN Guide, Eater 38, James Beard 2026, and Craig LaBan's Top 10."
   />
   <meta property="og:image" content="https://philly-dining.pages.dev/og-image.png" />
   <meta property="og:image:type" content="image/png" />
@@ -23,7 +23,7 @@
   <meta name="twitter:title" content="Philly Dining Lists: Meta - Ranking of Philadelphia Restaurants" />
   <meta
     name="twitter:description"
-    content="Interactive map and weighted meta-ranking of 79 Philadelphia restaurants across Philly Mag 50 Best, the MICHELIN Guide, and Eater 38."
+    content="Interactive map and weighted meta-ranking of 83 Philadelphia restaurants across Philly Mag 50 Best, the MICHELIN Guide, Eater 38, James Beard 2026, and Craig LaBan's Top 10."
   />
   <meta name="twitter:image" content="https://philly-dining.pages.dev/og-image.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -86,7 +86,7 @@
       </button>
       <div id="status-pill" class="status-pill" title="Matching restaurants shown">
         <span class="status-dot"></span>
-        <span id="status-count">79 restaurants</span>
+        <span id="status-count">83 restaurants</span>
       </div>
     </div>
   </header>
@@ -136,6 +136,22 @@
               <div class="weight-label"><span>Philly Mag Step (ranks/tier)</span><strong id="w-val-pmstep">5</strong></div>
               <input id="w-pmstep" type="range" min="1" max="50" step="1" value="5" />
             </div>
+            <div class="weight-row">
+              <div class="weight-label"><span>James Beard Winner (2026)</span><strong id="w-val-jbwin">5</strong></div>
+              <input id="w-jbwin" type="range" min="0" max="10" step="0.5" value="5" />
+            </div>
+            <div class="weight-row">
+              <div class="weight-label"><span>James Beard Finalist (2026)</span><strong id="w-val-jbfin">3</strong></div>
+              <input id="w-jbfin" type="range" min="0" max="10" step="0.5" value="3" />
+            </div>
+            <div class="weight-row">
+              <div class="weight-label"><span>James Beard Semifinalist (2026)</span><strong id="w-val-jbsemi">1.5</strong></div>
+              <input id="w-jbsemi" type="range" min="0" max="10" step="0.5" value="1.5" />
+            </div>
+            <div class="weight-row">
+              <div class="weight-label"><span>Craig LaBan Top 10 (2026)</span><strong id="w-val-laban">4</strong></div>
+              <input id="w-laban" type="range" min="0" max="10" step="0.5" value="4" />
+            </div>
             <button id="reset-weights-btn" class="btn-secondary full-width" type="button">Reset to Default Weights</button>
           </div>
         </section>
@@ -148,13 +164,13 @@
           </div>
           <div class="score-range-readout">
             <span>Min: <strong id="score-min-val">0.0</strong></span>
-            <span>Max: <strong id="score-max-val">15.0</strong></span>
+            <span>Max: <strong id="score-max-val">24.0</strong></span>
           </div>
           <div class="dual-range-wrap">
             <div class="dual-range-track"></div>
             <div id="dual-range-fill" class="dual-range-fill"></div>
-            <input id="score-min-slider" type="range" min="0" max="15" step="0.5" value="0" />
-            <input id="score-max-slider" type="range" min="0" max="15" step="0.5" value="15" />
+            <input id="score-min-slider" type="range" min="0" max="24" step="0.5" value="0" />
+            <input id="score-max-slider" type="range" min="0" max="24" step="0.5" value="24" />
           </div>
         </section>
 
@@ -194,8 +210,8 @@
           <div id="critic-lists-container" class="filter-list"></div>
           <label class="check-row triple-crown-row">
             <input id="triple-crown-cb" type="checkbox" />
-            <span>👑 Triple Crown Only (all 3 guides)</span>
-            <span class="count-badge" id="triple-crown-count">13</span>
+            <span>👑 Consensus Picks (3+ guides)</span>
+            <span class="count-badge" id="triple-crown-count">17</span>
           </label>
         </section>
 
@@ -248,7 +264,7 @@
       <footer class="sidebar-footer">
         <button id="reset-all-btn" class="btn-reset-all" type="button">Reset All Filters</button>
         <div class="footer-meta">
-          <span>Data: Philly Mag · Michelin · Eater 38</span>
+          <span>Philly Mag · Michelin · Eater 38 · JB · LaBan</span>
           <span>Updated: Dec 2026</span>
         </div>
       </footer>
@@ -260,7 +276,7 @@
       <div id="map" class="map-canvas"></div>
 
       <button id="viewport-list-btn" class="viewport-list-btn" type="button">
-        <span id="viewport-count">79</span> in view ☰
+        <span id="viewport-count">83</span> in view ☰
       </button>
 
       <div id="map-legend" class="map-legend">
@@ -281,7 +297,7 @@
     <section id="list-section" class="list-section hidden">
       <div class="list-toolbar">
         <div class="list-toolbar-left">
-          <span id="list-count-text" class="list-count-text">79 of 79 restaurants shown</span>
+          <span id="list-count-text" class="list-count-text">83 of 83 restaurants shown</span>
           <span id="map-area-chip" class="filter-chip hidden">
             map area <button id="map-area-chip-clear" type="button" aria-label="Clear map area filter">×</button>
           </span>
@@ -291,7 +307,7 @@
             <input id="list-search" type="text" placeholder="Search restaurants, cuisine, neighborhood…" />
             <button id="list-search-clear" class="clear-x hidden" type="button">×</button>
           </div>
-          <button id="shortlist-all-btn" class="btn-header" type="button">＋ Shortlist all (<span id="shortlist-all-n">79</span>)</button>
+          <button id="shortlist-all-btn" class="btn-header" type="button">＋ Shortlist all (<span id="shortlist-all-n">83</span>)</button>
         </div>
       </div>
       <div class="table-scroll">
@@ -314,7 +330,7 @@
       </div>
       <div class="modal-body">
         <p class="modal-intro">
-          Philly Dining Lists combines honors from Philadelphia’s three flagship dining guides into a single weighted meta-ranking. You can customize every weight live under <strong>Filters → Scoring Weights</strong>.
+          Philly Dining Lists combines honors from Philadelphia’s five flagship dining guides into a single weighted meta-ranking. You can customize every weight live under <strong>Filters → Scoring Weights</strong>.
         </p>
         <table class="modal-table">
           <thead>
@@ -326,13 +342,19 @@
             <tr><td><strong>Michelin Selected</strong></td><td>3.0</td><td>19 recommended restaurants</td></tr>
             <tr><td><strong>Michelin Bib Gourmand</strong></td><td>2.0</td><td>10 high-value restaurants</td></tr>
             <tr><td><strong>Philly Mag 50 Best</strong> (2026)</td><td>5.0 → 0.5</td><td>Stepped decay by 5-rank tier (#1–5 = 5.0, #6–10 = 4.5, … #46–50 = 0.5)</td></tr>
+            <tr><td><strong>James Beard Winner</strong> (2026)</td><td>5.0</td><td>2 winners (Kalaya, Royal Sushi &amp; Izakaya)</td></tr>
+            <tr><td><strong>James Beard Finalist</strong> (2026)</td><td>3.0</td><td>5 non-winning finalists in Philadelphia area</td></tr>
+            <tr><td><strong>James Beard Semifinalist</strong> (2026)</td><td>1.5</td><td>8 non-finalist semifinalists in Philadelphia area</td></tr>
+            <tr><td><strong>Craig LaBan Top 10</strong> (2026)</td><td>4.0</td><td>10 restaurants on The Philadelphia Inquirer Top 10</td></tr>
           </tbody>
         </table>
         <p class="modal-note">
           <strong>Sources:</strong>
           <a href="https://www.phillymag.com/restaurants/50-best-restaurants/" target="_blank" rel="noopener">Philadelphia Magazine 50 Best (2026)</a> ·
           <a href="https://guide.michelin.com/us/en/pennsylvania/philadelphia_2942787/restaurants" target="_blank" rel="noopener">MICHELIN Guide Philadelphia</a> ·
-          <a href="https://philly.eater.com/maps/best-philadelphia-restaurants-38-map-philly" target="_blank" rel="noopener">Eater 38 Philadelphia</a>
+          <a href="https://philly.eater.com/maps/best-philadelphia-restaurants-38-map-philly" target="_blank" rel="noopener">Eater 38 Philadelphia</a> ·
+          <a href="https://www.jamesbeard.org/awards" target="_blank" rel="noopener">James Beard Awards (2026)</a> ·
+          <a href="https://www.inquirer.com/food/craig-laban/" target="_blank" rel="noopener">Craig LaBan Top 10 (2026)</a>
         </p>
       </div>
     </div>

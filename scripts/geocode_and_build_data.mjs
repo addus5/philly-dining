@@ -49,9 +49,11 @@ function getCuisineGroup(cuisine) {
     'Modern Italian / Mediterranean': 'Italian & Pizza',
     Pizza: 'Italian & Pizza',
     'Pizza / Cheesesteaks': 'Italian & Pizza',
+    'Italian / Bakery & Cafe': 'Italian & Pizza',
 
     'Japanese / Sushi & Izakaya': 'East Asian',
     'Japanese / Sushi': 'East Asian',
+    'Japanese / Cocktail Bar': 'East Asian',
     Chinese: 'East Asian',
     'Chinese / Shanghainese': 'East Asian',
     'Korean BBQ': 'East Asian',
@@ -124,6 +126,8 @@ const TRANSIT_STATIONS = [
   { name: 'Ivy Ridge (Regional Rail)', lat: 40.0321, lng: -75.2248 },
   { name: 'Collingswood (PATCO)', lat: 39.9146, lng: -75.0644 },
   { name: 'Haddonfield (PATCO)', lat: 39.8973, lng: -75.0372 },
+  { name: 'Woodcrest (PATCO)', lat: 39.8705, lng: -75.0110 },
+  { name: 'Ashland (PATCO)', lat: 39.8588, lng: -75.0094 },
   { name: 'Ambler (Regional Rail)', lat: 40.1538, lng: -75.2241 },
   { name: 'Bala (Regional Rail)', lat: 40.0014, lng: -75.2283 },
   { name: 'Cynwyd (Regional Rail)', lat: 40.0063, lng: -75.2316 },
@@ -158,7 +162,7 @@ function nearestTransit(lat, lng) {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function isValidPhillyArea(lat, lng) {
-  return Number.isFinite(lat) && Number.isFinite(lng) && lat >= 39.85 && lat <= 40.25 && lng >= -75.35 && lng <= -74.95;
+  return Number.isFinite(lat) && Number.isFinite(lng) && lat >= 39.82 && lat <= 40.25 && lng >= -75.35 && lng <= -74.92;
 }
 
 async function queryCensus(addr) {
@@ -190,6 +194,7 @@ async function queryNominatim(addr) {
 function buildVariants(addr) {
   const cleaned = addr
     .replace(/,\s*(Ste|Suite|Door)\s+[^,]+/gi, '')
+    .replace(/,\s*\d+(st|nd|rd|th)\s+Fl(oor)?/gi, '')
     .replace(/\s+/g, ' ')
     .trim();
   const expanded = cleaned
@@ -271,6 +276,8 @@ async function main() {
       eater38: Boolean(r.eater38),
       michelin: r.michelin,
       phillyMagRank: r.phillyMagRank,
+      jamesBeard: r.jamesBeard || null,
+      craigLaban: Boolean(r.craigLaban),
       address: r.address,
       website: r.website,
       description: r.description,
@@ -283,6 +290,13 @@ async function main() {
     console.log(`[${i + 1}/${raw.length}] ${r.name} -> (${lat.toFixed(5)}, ${lng.toFixed(5)}) via ${source}`);
   }
 
+  // Offset co-located Almanac marker slightly north of Ogawa so both are individually clickable
+  const ogawa = enriched.find((x) => x.id === 'ogawa');
+  const almanac = enriched.find((x) => x.id === 'almanac');
+  if (ogawa && almanac && Math.abs(ogawa.lat - almanac.lat) < 0.00005 && Math.abs(ogawa.lng - almanac.lng) < 0.00005) {
+    almanac.lat = Number((almanac.lat + 0.0001).toFixed(6));
+  }
+
   const fileContent = `// Auto-generated from Philadelphia_Restaurant_Rankings_2026.xlsx + geocoded coordinates
 export const DEFAULT_WEIGHTS = {
   eater38: 5,
@@ -290,13 +304,19 @@ export const DEFAULT_WEIGHTS = {
   michelinSelected: 3,
   michelinBib: 2,
   phillyMagMax: 5,
-  phillyMagStep: 5
+  phillyMagStep: 5,
+  jbWinner: 5,
+  jbFinalist: 3,
+  jbSemifinalist: 1.5,
+  craigLaban: 4
 };
 
 export const GUIDE_LINKS = {
   eater38: 'https://philly.eater.com/maps/best-philadelphia-restaurants-38-map-philly',
   michelin: 'https://guide.michelin.com/us/en/pennsylvania/philadelphia_2942787/restaurants',
-  phillyMag: 'https://www.phillymag.com/restaurants/50-best-restaurants/'
+  phillyMag: 'https://www.phillymag.com/restaurants/50-best-restaurants/',
+  jamesBeard: 'https://www.jamesbeard.org/awards',
+  craigLaban: 'https://www.inquirer.com/food/craig-laban/'
 };
 
 export const CUISINE_GROUPS = ${JSON.stringify(CUISINE_GROUPS, null, 2)};
